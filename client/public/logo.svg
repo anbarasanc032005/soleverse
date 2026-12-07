@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="140" viewBox="0 0 560 140" role="img" aria-label="SOLEVERSE logo">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2F6B56"/>
+      <stop offset="55%" stop-color="#1F2A24"/>
+      <stop offset="100%" stop-color="#D9775A"/>
+    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6FBF8"/>
+      <stop offset="100%" stop-color="#FBF1EB"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="6" y="12" width="116" height="116" rx="34" fill="url(#bg)" stroke="#DDE8E1" stroke-width="2"/>
+  <circle cx="64" cy="70" r="42" fill="url(#g)" opacity="0.16"/>
+  <path d="M40 96c12 8 34 11 50 3 12-6 14-19 6-27-8-8-22-8-34-13-14-6-17-21-6-30 13-11 36-11 52-2"
+        fill="none" stroke="url(#g)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M101 48l9-9 9 9-9 9z" fill="#D9775A"/>
+
+  <text x="146" y="70" font-family="Arial Black, Arial, sans-serif" font-size="46" font-weight="900" letter-spacing="-2" fill="#1F2A24">SOLEVERSE</text>
+  <text x="148" y="99" font-family="Arial, sans-serif" font-size="11" letter-spacing="7.5" fill="#6E7A72">STEP INTO YOUR WORLD</text>
+</svg>

@@ -1,0 +1,333 @@
+// SOLEVERSE database schema.
+// Primary database: MongoDB (replica set required for Prisma nested writes and
+// transactions). `npm run db:mongo` starts a local single-node replica set on
+// port 27018 using the installed mongod binary. Point DATABASE_URL at any
+// MongoDB replica set to use a different deployment.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid()) @map("_id") 
+  name          String
+  email         String    @unique
+  passwordHash  String
+  phone         String?
+  role          String    @default("CUSTOMER") // CUSTOMER | ADMIN
+  isActive      Boolean   @default(true)
+  resetToken    String?
+  resetExpires  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  addresses  Address[]
+  orders     Order[]
+  reviews    Review[]
+  wishlist   WishlistItem[]
+  cart       Cart?
+  designs    SneakerDesign[]
+}
+
+model Address {
+  id        String  @id @default(cuid()) @map("_id") 
+  userId    String
+  label     String  @default("Home")
+  fullName  String
+  phone     String
+  line1     String
+  line2     String?
+  city      String
+  state     String
+  pincode   String
+  isDefault Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id          String   @id @default(cuid()) @map("_id") 
+  name        String
+  slug        String   @unique
+  department  String   @default("men") // men | women | kids | unisex
+  description String?
+  image       String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  products Product[]
+}
+
+model Collection {
+  id          String   @id @default(cuid()) @map("_id") 
+  title       String
+  slug        String   @unique
+  subtitle    String?
+  description String?
+  image       String?
+  tag         String? // NEW | TRENDING | LIMITED | BESTSELLER
+  isFeatured  Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  products Product[]
+}
+
+model Product {
+  id           String   @id @default(cuid()) @map("_id") 
+  name         String
+  slug         String   @unique
+  brand        String
+  sku          String   @unique
+  description  String
+  highlights   String? // newline separated bullets
+  specifications String? // JSON string: [{ label, value }]
+  material     String   @default("Mesh")
+  department   String   @default("men") // men | women | kids
+  gender       String   @default("male")
+  price        Int // selling price in INR (integer rupees)
+  mrp          Int // original price in INR
+  rating       Float    @default(4.5)
+  reviewCount  Int      @default(0)
+  isNew        Boolean  @default(false)
+  isBestseller Boolean  @default(false)
+  isFeatured   Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  soldCount    Int      @default(0)
+  categoryId   String?
+  collectionId String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  category    Category?       @relation(fields: [categoryId], references: [id])
+  collection  Collection?     @relation(fields: [collectionId], references: [id])
+  images      ProductImage[]
+  sizes       ProductSize[]
+  colors      ProductColor[]
+  reviews     Review[]
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  wishlisted  WishlistItem[]
+
+  @@index([department])
+  @@index([categoryId])
+}
+
+model ProductImage {
+  id        String @id @default(cuid()) @map("_id") 
+  productId String
+  url       String
+  alt       String?
+  sortOrder Int    @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model ProductSize {
+  id        String @id @default(cuid()) @map("_id") 
+  productId String
+  size      String
+  stock     Int    @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model ProductColor {
+  id        String @id @default(cuid()) @map("_id") 
+  productId String
+  name      String
+  hex       String
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model Cart {
+  id        String   @id @default(cuid()) @map("_id") 
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+}
+
+model CartItem {
+  id        String  @id @default(cuid()) @map("_id") 
+  cartId    String
+  productId String
+  size      String
+  color     String?
+  quantity  Int     @default(1)
+  designId  String?
+  createdAt DateTime @default(now())
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([cartId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid()) @map("_id") 
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Order {
+  id             String   @id @default(cuid()) @map("_id") 
+  orderNumber    String   @unique
+  userId         String?
+  email          String
+  phone          String
+  fullName       String
+  line1          String
+  line2          String?
+  city           String
+  state          String
+  pincode        String
+  subtotal       Int
+  discount       Int      @default(0)
+  shippingFee    Int      @default(0)
+  tax            Int      @default(0) // GST component included in totals
+  total          Int
+  couponCode     String?
+  paymentMethod  String   @default("COD") // COD | UPI | CARD | NETBANKING | WALLET
+  paymentStatus  String   @default("PENDING") // PENDING | PAID | FAILED | REFUNDED
+  status         String   @default("CONFIRMED") // CONFIRMED | PACKED | SHIPPED | DELIVERED | CANCELLED
+  trackingId     String?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user    User?       @relation(fields: [userId], references: [id])
+  items   OrderItem[]
+  payment Payment?
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id           String  @id @default(cuid()) @map("_id") 
+  orderId      String
+  productId    String?
+  name         String
+  brand        String
+  image        String?
+  size         String
+  color        String?
+  price        Int
+  quantity     Int
+  customDesign String? // JSON snapshot of a 3D studio design
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+}
+
+model Payment {
+  id                String   @id @default(cuid()) @map("_id") 
+  orderId           String   @unique
+  provider          String   @default("RAZORPAY")
+  providerOrderId   String?
+  providerPaymentId String?
+  signature         String?
+  amount            Int
+  status            String   @default("PENDING")
+  createdAt         DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Coupon {
+  id         String    @id @default(cuid()) @map("_id") 
+  code       String    @unique
+  description String?
+  type       String    @default("PERCENT") // PERCENT | FLAT
+  value      Int
+  minOrder   Int       @default(0)
+  maxDiscount Int?
+  usageLimit Int?
+  usedCount  Int       @default(0)
+  startsAt   DateTime?
+  endsAt     DateTime?
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+}
+
+model Review {
+  id         String   @id @default(cuid()) @map("_id") 
+  productId  String
+  userId     String?
+  name       String
+  rating     Int
+  title      String?
+  body       String
+  isVerified Boolean  @default(false)
+  isApproved Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id])
+
+  @@index([productId])
+}
+
+model Advertisement {
+  id            String    @id @default(cuid()) @map("_id") 
+  title         String
+  subtitle      String?
+  description   String?
+  ctaLabel      String?
+  ctaHref       String?
+  secondaryLabel String?
+  secondaryHref String?
+  image         String?
+  accent        String    @default("lavender") // lavender | peach | mint | ivory
+  placement     String    @default("HERO") // ANNOUNCEMENT | HERO | PROMO
+  startAt       DateTime?
+  endAt         DateTime?
+  isActive      Boolean   @default(true)
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+}
+
+model SneakerDesign {
+  id        String   @id @default(cuid()) @map("_id") 
+  userId    String?
+  name      String   @default("My SOLEVERSE Design")
+  config    String // JSON string of the studio configuration
+  price     Int
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+}
+
+model Setting {
+  id    String @id @default(cuid()) @map("_id") 
+  key   String @unique
+  value String
+}
